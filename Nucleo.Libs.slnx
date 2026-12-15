@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Nucleo.Mediator/Nucleo.Mediator.csproj" />
+    <Project Path="src/Nucleo.Repository/Nucleo.Repository.csproj" />
+    <Project Path="src/Nucleo.Repository.EntityFrameworkCore/Nucleo.Repository.EntityFrameworkCore.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Nucleo.Libs.Tests/Nucleo.Libs.Tests.csproj" />
+  </Folder>
+</Solution>

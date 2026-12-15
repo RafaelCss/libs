@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Só contratos: a camada de domínio/aplicação referencia este pacote sem depender do EF Core. -->
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <Description>Contratos de repositório genérico e unidade de trabalho (IRepository, IUnitOfWork), sem dependência de ORM.</Description>
+    <PackageTags>repository;unit-of-work;ddd;clean-architecture</PackageTags>
+  </PropertyGroup>
+
+</Project>

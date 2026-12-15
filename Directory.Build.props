@@ -1,0 +1,40 @@
+<Project>
+  <!--
+    Configuração comum de todas as bibliotecas em C:\Projetos\libs.
+    Publicação: GitHub Packages (privado) pelo workflow .github/workflows/publish.yml ao criar
+    uma tag v<versão>, ou manualmente com .\pack.ps1 -Publicar. Veja o README.
+  -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+
+    <NucleoPackagePrefix>Nucleo</NucleoPackagePrefix>
+    <VersionPrefix>1.0.0</VersionPrefix>
+    <Authors>RafaelCss</Authors>
+    <!-- O GitHub Packages liga o pacote ao repositório por esta URL (define quem pode ler). -->
+    <RepositoryUrl>https://github.com/RafaelCss/nucleo-libs</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)nupkgs</PackageOutputPath>
+  </PropertyGroup>
+
+  <!-- Só os projetos em src/ viram pacote, cada um com o próprio README. -->
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.Replace('\','/').Contains('/src/'))">
+    <IsPackable>true</IsPackable>
+    <PackageId>$(NucleoPackagePrefix)$(MSBuildProjectName.Substring(6))</PackageId>
+  </PropertyGroup>
+  <ItemGroup Condition="$(MSBuildProjectDirectory.Replace('\','/').Contains('/src/'))">
+    <None Include="$(MSBuildProjectDirectory)\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="!$(MSBuildProjectDirectory.Replace('\','/').Contains('/src/'))">
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

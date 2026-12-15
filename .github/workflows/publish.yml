@@ -1,0 +1,41 @@
+name: Publicar pacotes
+
+# Publica no GitHub Packages ao criar uma tag v<versão> (ex.: v1.0.1).
+# Também roda os testes em todo push/PR, sem publicar.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Testes
+        run: dotnet test Nucleo.Libs.slnx -c Release
+
+      - name: Empacotar
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: dotnet pack Nucleo.Libs.slnx -c Release --no-build -p:Version=${GITHUB_REF_NAME#v}
+
+      - name: Publicar no GitHub Packages
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          for f in nupkgs/*.nupkg; do
+            dotnet nuget push "$f" \
+              --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" \
+              --api-key "${{ secrets.GITHUB_TOKEN }}" --skip-duplicate --no-symbols
+          done

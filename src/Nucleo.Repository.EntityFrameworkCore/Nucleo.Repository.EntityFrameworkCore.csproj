@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <Description>Implementação com Entity Framework Core de Nucleo.Repository (repositório genérico e unidade de trabalho).</Description>
+    <PackageTags>repository;unit-of-work;efcore;entity-framework</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Nucleo.Repository\Nucleo.Repository.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 9.0.0 é o mínimo; o projeto que usar pode subir para qualquer 9.x. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="9.0.0" />
+  </ItemGroup>
+
+</Project>
