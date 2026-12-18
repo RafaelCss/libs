@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Só contratos: a camada de domínio/aplicação referencia este pacote sem depender do EF Core. -->
+  <!-- Contracts only: the domain and application layers reference this package without depending on an ORM. -->
   <PropertyGroup>
     <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
-    <Description>Contratos de repositório genérico e unidade de trabalho (IRepository, IUnitOfWork), sem dependência de ORM.</Description>
-    <PackageTags>repository;unit-of-work;ddd;clean-architecture</PackageTags>
+    <Description>Generic repository, unit of work, specification and paging contracts (IRepository, IUnitOfWork, Specification, PagedResult), with no ORM dependency.</Description>
+    <PackageTags>repository;unit-of-work;specification;pagination;ddd;clean-architecture</PackageTags>
   </PropertyGroup>
 
 </Project>

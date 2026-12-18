@@ -2,8 +2,8 @@
 
   <PropertyGroup>
     <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
-    <Description>Mediator leve para CQRS (requisições, handlers e pipeline), sem dependências além da injeção de dependência da Microsoft.</Description>
-    <PackageTags>mediator;cqrs;handler;pipeline</PackageTags>
+    <Description>Lightweight mediator for CQRS: requests, handlers, notifications and pipeline behaviors. Depends only on Microsoft.Extensions.DependencyInjection.Abstractions.</Description>
+    <PackageTags>mediator;cqrs;handler;pipeline;notifications;events</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

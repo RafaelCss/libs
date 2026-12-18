@@ -2,8 +2,8 @@
 
   <PropertyGroup>
     <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
-    <Description>Implementação com Entity Framework Core de Nucleo.Repository (repositório genérico e unidade de trabalho).</Description>
-    <PackageTags>repository;unit-of-work;efcore;entity-framework</PackageTags>
+    <Description>Entity Framework Core implementation of Nucleo.Repository: generic repository, unit of work with transactions, specifications and paging.</Description>
+    <PackageTags>repository;unit-of-work;specification;pagination;efcore;entity-framework</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
@@ -11,7 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 9.0.0 é o mínimo; o projeto que usar pode subir para qualquer 9.x. -->
+    <!-- Minimum version; consuming projects can use any later 9.x or 10.x. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="9.0.0" />
   </ItemGroup>
 

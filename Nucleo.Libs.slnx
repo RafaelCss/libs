@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Nucleo.Mediator/Nucleo.Mediator.csproj" />
+    <Project Path="src/Nucleo.Mediator.Behaviors/Nucleo.Mediator.Behaviors.csproj" />
+    <Project Path="src/Nucleo.Mediator.FluentValidation/Nucleo.Mediator.FluentValidation.csproj" />
     <Project Path="src/Nucleo.Repository/Nucleo.Repository.csproj" />
     <Project Path="src/Nucleo.Repository.EntityFrameworkCore/Nucleo.Repository.EntityFrameworkCore.csproj" />
   </Folder>

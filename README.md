@@ -1,87 +1,76 @@
-# Bibliotecas compartilhadas (Nucleo)
+<p align="center"><img src="assets/icon.png" width="96" alt="Nucleo"></p>
 
-Código transversal usado em vários projetos (BXHub, dfe-sync, Fiscal.ESocial...), mantido fora deles
-e distribuído como pacote NuGet.
+# Nucleo
 
-| Pacote | Camada que usa | O que tem |
-|---|---|---|
-| `Nucleo.Mediator` | Application / Api | `IRequest`, `IRequestHandler`, `IMediator`, pipeline, `AddNucleoMediator` |
-| `Nucleo.Repository` | Domain / Application | `IRepository<T>`, `IReadRepository<T>`, `IUnitOfWork` (sem ORM) |
-| `Nucleo.Repository.EntityFrameworkCore` | Infrastructure | `EfRepository`, `EfUnitOfWork`, `AddNucleoRepositories<TContext>` |
+[![CI](https://github.com/RafaelCss/libs/actions/workflows/publish.yml/badge.svg)](https://github.com/RafaelCss/libs/actions/workflows/publish.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Todas têm alvo `net8.0` e `net10.0`.
+Small, focused building blocks for .NET applications that follow CQRS and Clean Architecture: a mediator
+with pipeline behaviors and notifications, and a repository/unit-of-work layer with specifications and
+paging. Each package has few dependencies and targets .NET 8 and .NET 10.
 
-## Gerar os pacotes
+| Package | Version | Layer | What it has |
+|---|---|---|---|
+| [Nucleo.Mediator](src/Nucleo.Mediator) | [![NuGet](https://img.shields.io/nuget/v/Nucleo.Mediator.svg)](https://www.nuget.org/packages/Nucleo.Mediator) | Application | `IRequest`, `INotification`, handlers, `IPipelineBehavior`, `IMediator` |
+| [Nucleo.Mediator.Behaviors](src/Nucleo.Mediator.Behaviors) | [![NuGet](https://img.shields.io/nuget/v/Nucleo.Mediator.Behaviors.svg)](https://www.nuget.org/packages/Nucleo.Mediator.Behaviors) | Application | Logging and DataAnnotations validation behaviors |
+| [Nucleo.Mediator.FluentValidation](src/Nucleo.Mediator.FluentValidation) | [![NuGet](https://img.shields.io/nuget/v/Nucleo.Mediator.FluentValidation.svg)](https://www.nuget.org/packages/Nucleo.Mediator.FluentValidation) | Application | FluentValidation behavior |
+| [Nucleo.Repository](src/Nucleo.Repository) | [![NuGet](https://img.shields.io/nuget/v/Nucleo.Repository.svg)](https://www.nuget.org/packages/Nucleo.Repository) | Domain / Application | `IRepository<T>`, `IUnitOfWork`, `Specification<T>`, `PagedResult<T>` (no ORM) |
+| [Nucleo.Repository.EntityFrameworkCore](src/Nucleo.Repository.EntityFrameworkCore) | [![NuGet](https://img.shields.io/nuget/v/Nucleo.Repository.EntityFrameworkCore.svg)](https://www.nuget.org/packages/Nucleo.Repository.EntityFrameworkCore) | Infrastructure | EF Core implementation with transactions |
+
+## Quick start
+
+```
+dotnet add package Nucleo.Mediator
+dotnet add package Nucleo.Mediator.FluentValidation
+dotnet add package Nucleo.Repository.EntityFrameworkCore
+```
+
+```csharp
+builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(connectionString));
+builder.Services.AddNucleoRepositories<AppDbContext>();
+builder.Services
+    .AddNucleoMediator(typeof(CreateOrder).Assembly)
+    .AddNucleoFluentValidation(typeof(CreateOrder).Assembly);
+```
+
+```csharp
+public sealed record CreateOrder(Guid CustomerId, decimal Total) : IRequest<Guid>;
+
+public sealed class CreateOrderHandler(IUnitOfWork uow, IPublisher publisher) : IRequestHandler<CreateOrder, Guid>
+{
+    public async Task<Guid> HandleAsync(CreateOrder request, CancellationToken ct = default)
+    {
+        var order = new Order(request.CustomerId, request.Total);
+        await uow.Repository<Order>().AddAsync(order, ct);
+        await uow.CommitAsync(ct);
+        await publisher.PublishAsync(new OrderPlaced(order.Id), ct);
+        return order.Id;
+    }
+}
+
+app.MapPost("/orders", async (CreateOrder command, ISender sender, CancellationToken ct)
+    => Results.Ok(await sender.SendAsync(command, ct)));
+```
+
+Each package's README covers it in full.
+
+## Design
+
+- **Contracts apart from implementations.** `Nucleo.Repository` has no ORM dependency, so the domain does
+  not depend on infrastructure.
+- **No reflection per call.** The mediator builds dispatch code once per request type.
+- **One exception for validation.** Every validation behavior throws `RequestValidationException`, whose
+  errors map directly to `ValidationProblemDetails`.
+
+## Building
 
 ```powershell
-cd C:\Projetos\libs
-.\pack.ps1            # roda os testes e gera .nupkg em .\nupkgs (ignorado pelo Git)
-.\pack.ps1 -Versao 1.0.1
+dotnet test Nucleo.Libs.slnx
+./pack.ps1                 # tests and packs into ./nupkgs
 ```
 
-## Publicar (GitHub Packages, privado)
+Releases are published by GitHub Actions when a `v*` tag is pushed. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-O caminho normal é pelo GitHub Actions (`.github/workflows/publish.yml`): todo push roda os testes, e
-uma tag `v<versão>` também empacota e publica em `https://nuget.pkg.github.com/RafaelCss/index.json`.
+## License
 
-```powershell
-git tag v1.0.1
-git push origin v1.0.1
-```
-
-Manualmente (PAT clássico com `write:packages`):
-
-```powershell
-$env:GITHUB_PACKAGES_TOKEN = "<token>"
-.\pack.ps1 -Versao 1.0.1 -Publicar
-```
-
-Uma versão publicada não pode ser substituída: sempre suba o número (SemVer: quebra de API = major).
-
-O nuget.org também funciona (`.\pack.ps1 -Publicar -Feed nuget.org` com `$env:NUGET_API_KEY`), mas ali o
-pacote fica público e não pode ser apagado, só ocultado. Confira antes se o prefixo `Nucleo` está livre;
-se não estiver, troque `NucleoPackagePrefix` em `Directory.Build.props`.
-
-## Usar num projeto
-
-O `nuget.config` do projeto consumidor declara o feed **sem** credenciais:
-
-```xml
-<configuration>
-  <packageSources>
-    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-    <add key="nucleo-github" value="https://nuget.pkg.github.com/RafaelCss/index.json" />
-  </packageSources>
-</configuration>
-```
-
-Cada máquina guarda a credencial uma vez, fora do repositório (PAT com `read:packages`):
-
-```powershell
-dotnet nuget update source nucleo-github --username RafaelCss --password "<token>" `
-  --configfile "$env:APPDATA\NuGet\NuGet.Config"
-```
-
-> Se o comando disser que a fonte não existe nesse arquivo, use `dotnet nuget add source <url> -n nucleo-github ...`
-> com os mesmos parâmetros.
-
-No GitHub Actions do projeto consumidor, use o `GITHUB_TOKEN` do próprio workflow. Antes, libere o acesso
-em cada pacote: *Package settings → Manage Actions access → Add repository*.
-
-```yaml
-- run: dotnet nuget update source nucleo-github --username ${{ github.actor }} --password ${{ secrets.GITHUB_TOKEN }} --store-password-in-clear-text
-```
-
-### Testar uma versão antes de publicar
-
-```powershell
-.\pack.ps1 -Versao 1.1.0-dev.1
-dotnet nuget add source C:\Projetos\libs\nupkgs -n nucleo-local   # uma vez, no NuGet.Config do usuário
-```
-
-## Regras
-
-- Sem dependência de projeto específico: nada de entidades, nomes ou configurações de um sistema.
-- Contratos separados da implementação (`Nucleo.Repository` × `...EntityFrameworkCore`), para o
-  domínio não depender de infraestrutura.
-- Toda mudança com teste em `tests/Nucleo.Libs.Tests` e versão nova (SemVer: quebra de API = major).
+[MIT](LICENSE)

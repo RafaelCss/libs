@@ -1,40 +1,57 @@
 <Project>
   <!--
-    Configuração comum de todas as bibliotecas em C:\Projetos\libs.
-    Publicação: GitHub Packages (privado) pelo workflow .github/workflows/publish.yml ao criar
-    uma tag v<versão>, ou manualmente com .\pack.ps1 -Publicar. Veja o README.
+    Settings shared by every project in this repository.
+    Publishing: the GitHub workflow (.github/workflows/publish.yml) packs and publishes to nuget.org and
+    GitHub Packages when a v<version> tag is pushed. See CONTRIBUTING.md.
   -->
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
 
+  <!-- Package metadata. -->
+  <PropertyGroup>
     <NucleoPackagePrefix>Nucleo</NucleoPackagePrefix>
-    <VersionPrefix>1.0.0</VersionPrefix>
+    <VersionPrefix>2.0.0</VersionPrefix>
     <Authors>RafaelCss</Authors>
-    <!-- O GitHub Packages liga o pacote ao repositório por esta URL (define quem pode ler). -->
+    <Copyright>Copyright (c) RafaelCss</Copyright>
+    <PackageProjectUrl>https://github.com/RafaelCss/libs</PackageProjectUrl>
     <RepositoryUrl>https://github.com/RafaelCss/libs</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>https://github.com/RafaelCss/libs/blob/main/CHANGELOG.md</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)nupkgs</PackageOutputPath>
+
+    <!-- Debugging into the packages: SourceLink (built into the .NET SDK) + symbol packages. -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-    <PackageOutputPath>$(MSBuildThisFileDirectory)nupkgs</PackageOutputPath>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+
+    <!-- Checks the package for API differences between target frameworks on every pack.
+         After a release, set PackageValidationBaselineVersion to it to catch breaking changes. -->
+    <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>
 
-  <!-- Só os projetos em src/ viram pacote, cada um com o próprio README. -->
+  <!-- Only the projects under src/ become packages, each with its own README. -->
   <PropertyGroup Condition="$(MSBuildProjectDirectory.Replace('\','/').Contains('/src/'))">
     <IsPackable>true</IsPackable>
     <PackageId>$(NucleoPackagePrefix)$(MSBuildProjectName.Substring(6))</PackageId>
   </PropertyGroup>
   <ItemGroup Condition="$(MSBuildProjectDirectory.Replace('\','/').Contains('/src/'))">
     <None Include="$(MSBuildProjectDirectory)\README.md" Pack="true" PackagePath="\" />
+    <None Include="$(MSBuildThisFileDirectory)assets\icon.png" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
 
   <PropertyGroup Condition="!$(MSBuildProjectDirectory.Replace('\','/').Contains('/src/'))">
     <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
 </Project>

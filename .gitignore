@@ -5,5 +5,5 @@ obj/
 .vscode/
 .idea/
 TestResults/
-# Pacotes gerados: vão para o feed, não para o Git.
+# Generated packages go to the feed, not to Git.
 nupkgs/
