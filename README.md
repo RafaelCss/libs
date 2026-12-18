@@ -17,13 +17,45 @@ paging. Each package has few dependencies and targets .NET 8 and .NET 10.
 | [Nucleo.Repository](src/Nucleo.Repository) | [![NuGet](https://img.shields.io/nuget/v/Nucleo.Repository.svg)](https://www.nuget.org/packages/Nucleo.Repository) | Domain / Application | `IRepository<T>`, `IUnitOfWork`, `Specification<T>`, `PagedResult<T>` (no ORM) |
 | [Nucleo.Repository.EntityFrameworkCore](src/Nucleo.Repository.EntityFrameworkCore) | [![NuGet](https://img.shields.io/nuget/v/Nucleo.Repository.EntityFrameworkCore.svg)](https://www.nuget.org/packages/Nucleo.Repository.EntityFrameworkCore) | Infrastructure | EF Core implementation with transactions |
 
-## Quick start
+## Installation
+
+The packages are on [nuget.org](https://www.nuget.org/packages?q=Nucleo.), the default NuGet source, so they
+need no extra configuration or token. Install only the ones each project needs.
+
+**.NET CLI**
 
 ```
 dotnet add package Nucleo.Mediator
+dotnet add package Nucleo.Mediator.Behaviors
 dotnet add package Nucleo.Mediator.FluentValidation
+dotnet add package Nucleo.Repository
 dotnet add package Nucleo.Repository.EntityFrameworkCore
 ```
+
+**PackageReference** (`.csproj`)
+
+```xml
+<ItemGroup>
+  <PackageReference Include="Nucleo.Mediator" Version="2.*" />
+  <PackageReference Include="Nucleo.Repository.EntityFrameworkCore" Version="2.*" />
+</ItemGroup>
+```
+
+**Visual Studio**: *Manage NuGet Packages → Browse*, search for `Nucleo.`.
+
+In a Clean Architecture solution, each layer references only what it uses:
+
+| Project | Packages |
+|---|---|
+| `MyApp.Domain` | `Nucleo.Repository` |
+| `MyApp.Application` | `Nucleo.Mediator`, `Nucleo.Repository`, and optionally `Nucleo.Mediator.Behaviors` or `Nucleo.Mediator.FluentValidation` |
+| `MyApp.Infrastructure` | `Nucleo.Repository.EntityFrameworkCore` |
+| `MyApp.Api` | nothing extra (it gets them through the references above) |
+
+Requirements: .NET 8 or later. `Nucleo.Repository.EntityFrameworkCore` needs EF Core 9 or later and a
+relational provider.
+
+## Quick start
 
 ```csharp
 builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(connectionString));
@@ -69,7 +101,8 @@ dotnet test Nucleo.Libs.slnx
 ./pack.ps1                 # tests and packs into ./nupkgs
 ```
 
-Releases are published by GitHub Actions when a `v*` tag is pushed. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Releases are automated: Conventional Commits on `main` feed a release pull request, and merging it publishes
+to nuget.org. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

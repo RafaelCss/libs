@@ -1,7 +1,11 @@
 name: CI
 
-# Every push and pull request: build and test on .NET 8 and 10, and pack.
-# A v<version> tag (e.g. v2.1.0) also publishes to nuget.org and GitHub Packages and creates a release.
+# Pull request: build and test on .NET 8 and 10.
+# Push to main: build and test, then release-please opens or updates the release PR
+#   ("chore(main): release X.Y.Z") from the Conventional Commits since the last release.
+# Merging the release PR: release-please creates the vX.Y.Z tag and GitHub release, and the
+#   publish job pushes the packages to nuget.org and GitHub Packages.
+# Pushing a v* tag by hand still publishes (e.g. a v2.1.0-beta.1 pre-release).
 on:
   push:
     branches: [main]
@@ -23,6 +27,8 @@ jobs:
             8.0.x
             10.0.x
 
+      # Tag pushes take the version from the tag; otherwise it comes from Directory.Build.props,
+      # which release-please updates in the release PR.
       - name: Version from tag
         id: version
         run: |
@@ -44,14 +50,36 @@ jobs:
           name: packages
           path: nupkgs/
 
+  release-please:
+    needs: build   # only after the tests pass
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
   publish:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, release-please]
+    # Runs for a hand-pushed v* tag, or when merging the release PR created a release.
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      (startsWith(github.ref, 'refs/tags/v') || needs.release-please.outputs.release_created == 'true')
     runs-on: ubuntu-latest
     permissions:
       contents: write   # GitHub release
       packages: write   # GitHub Packages
       id-token: write   # nuget.org Trusted Publishing (OIDC)
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name || github.ref_name }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -61,6 +89,13 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+
+      - name: Check package version
+        run: |
+          expected="${TAG#v}"
+          for f in nupkgs/*.nupkg; do
+            case "$f" in *".$expected.nupkg") ;; *) echo "::error::$f does not match version $expected"; exit 1 ;; esac
+          done
 
       # Trusted Publishing: exchanges this job's OIDC token for a nuget.org API key valid for 1 hour.
       # Needs a policy on nuget.org (owner RafaelCss, repository libs, workflow publish.yml) and the
@@ -83,10 +118,15 @@ jobs:
             --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" \
             --api-key "${{ secrets.GITHUB_TOKEN }}" --skip-duplicate --no-symbols
 
+      # release-please already created the release; a hand-pushed tag has none yet.
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" nupkgs/*.nupkg --repo "$GITHUB_REPOSITORY" \
-            --title "$GITHUB_REF_NAME" \
-            --notes "See [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md)."
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" nupkgs/*.nupkg --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            prerelease=""; [[ "$TAG" == *-* ]] && prerelease="--prerelease"
+            gh release create "$TAG" nupkgs/*.nupkg --repo "$GITHUB_REPOSITORY" --title "$TAG" $prerelease \
+              --notes "See [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md)."
+          fi
