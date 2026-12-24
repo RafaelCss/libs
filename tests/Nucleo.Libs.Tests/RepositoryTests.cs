@@ -171,6 +171,34 @@ public sealed class RepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task ToPagedResultAsync_pages_any_query()
+    {
+        await SeedAsync("A", "B", "C", "D", "E");
+        var db = Scope().GetRequiredService<StoreContext>();
+        var query = db.Set<Product>().Where(p => p.Name != "A").OrderBy(p => p.Name).Select(p => p.Name);
+
+        var page = await query.ToPagedResultAsync(PageRequest.Create(2, 3));
+        Assert.Equal(["E"], page.Items);
+        Assert.Equal(4, page.TotalCount);
+        Assert.Equal(2, page.TotalPages);
+        Assert.Equal(3, page.PageSize);
+
+        // Past the end: no rows, but the total still comes back.
+        var beyond = await query.ToPagedResultAsync(PageRequest.Create(9, 3));
+        Assert.Empty(beyond.Items);
+        Assert.Equal(4, beyond.TotalCount);
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_takes_a_PageRequest()
+    {
+        await SeedAsync("A", "B", "C");
+        var read = Scope().GetRequiredService<IReadRepository<Product>>();
+        var page = await read.GetPagedAsync(Specification.For<Product>().OrderBy(p => p.Name), PageRequest.Create(2, 2));
+        Assert.Equal(["C"], page.Items.Select(p => p.Name));
+    }
+
+    [Fact]
     public async Task DeleteWhereAsync_deletes_right_away()
     {
         await SeedAsync("Pen", "Pencil", "Eraser");
