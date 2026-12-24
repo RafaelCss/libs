@@ -3,6 +3,14 @@
 All notable changes to the Nucleo packages are documented here. The packages are versioned together and
 follow [Semantic Versioning](https://semver.org).
 
+## [2.1.0](https://github.com/RafaelCss/libs/compare/v2.0.0...v2.1.0) (2026-12-24)
+
+
+### Features
+
+* **repository:** PageRequest e ToPagedResultAsync ([5b21cd0](https://github.com/RafaelCss/libs/commit/5b21cd0c12b0e5f491ef5b90b17347d6316b6566))
+* **repository:** PageRequest e ToPagedResultAsync para paginar qualquer lista ([c4a08fe](https://github.com/RafaelCss/libs/commit/c4a08fea8687fca2dc51f55c90ec3f130514117f))
+
 ## [2.0.0] - 2026-12-18
 
 ### Added
