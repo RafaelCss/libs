@@ -40,6 +40,19 @@ var deleted = await logs.DeleteWhereAsync(l => l.CreatedAt < cutoff, ct); // one
 
 For bulk updates, use EF Core directly: `repository.Query().Where(...).ExecuteUpdateAsync(...)`.
 
+## Paging any query
+
+`ToPagedResultAsync` pages any `IQueryable`, with or without the repository: one `COUNT` and one query with
+`OFFSET`/`LIMIT`. Order the query first.
+
+```csharp
+var page = await db.Orders
+    .Where(o => o.CustomerId == customerId)
+    .OrderByDescending(o => o.CreatedAt).ThenBy(o => o.Id)
+    .Select(o => new OrderDto(o.Id, o.Total))
+    .ToPagedResultAsync(PageRequest.Create(page, pageSize), ct);
+```
+
 ## Custom repositories
 
 Inherit from `EfRepository` for queries that do not fit a specification:

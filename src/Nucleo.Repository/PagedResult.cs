@@ -42,10 +42,23 @@ public sealed class PagedResult<T>
     /// <summary>Whether there is a page after this one.</summary>
     public bool HasNextPage => Page < TotalPages;
 
+    /// <summary>Creates a page for <paramref name="request"/>.</summary>
+    public PagedResult(IReadOnlyList<T> items, PageRequest request, int totalCount)
+        : this(items, Valid(request).Page, request.PageSize, totalCount)
+    {
+    }
+
+    /// <summary>A page with no items and a total of zero.</summary>
+    public static PagedResult<T> Empty(PageRequest request) => new([], request, 0);
+
     /// <summary>Converts the items, keeping the paging information.</summary>
     public PagedResult<TResult> Map<TResult>(Func<T, TResult> map)
     {
         ArgumentNullException.ThrowIfNull(map);
         return new PagedResult<TResult>(Items.Select(map).ToList(), Page, PageSize, TotalCount);
     }
+
+    // default(PageRequest) has Page = 0 and PageSize = 0: refuse it with the usual message instead of a confusing one.
+    private static PageRequest Valid(PageRequest request) =>
+        request.PageSize < 1 ? throw new ArgumentException("Use PageRequest.Create to build the request.", nameof(request)) : request;
 }

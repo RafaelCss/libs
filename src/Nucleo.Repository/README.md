@@ -80,6 +80,28 @@ var dto = page.Map(s => new OrderSummaryDto(s.Id, s.Total));
 
 Always give paged queries an order, or rows may move between pages.
 
+### From a query string: `PageRequest`
+
+`PageRequest.Create` turns untrusted input into a safe page: a page below 1 (or missing) becomes 1, a missing size
+becomes 20 and a size above 100 is capped. Both limits can be changed per call.
+
+```csharp
+[HttpGet]
+public Task<PagedResult<OrderSummary>> List(int? page, int? pageSize, CancellationToken ct) =>
+    orders.GetPagedAsync(new RecentOrders(), PageRequest.Create(page, pageSize), ct);
+
+var big = PageRequest.Create(page, pageSize, defaultPageSize: 50, maxPageSize: 500);
+```
+
+Lists already in memory (for example fetched from another service) page the same way:
+
+```csharp
+PagedResult<NodeDto> page = nodes.ToPagedResult(PageRequest.Create(page, pageSize));
+```
+
+`PagedResult<T>` serializes as `{ items, page, pageSize, totalCount, totalPages, hasPreviousPage, hasNextPage }`
+(camelCase in ASP.NET Core), so every list endpoint can answer in the same shape.
+
 ## Testing
 
 `SpecificationEvaluator.Apply` runs the filters, ordering, paging and projection of a specification on any
